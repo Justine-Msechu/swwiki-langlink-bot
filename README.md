@@ -5,6 +5,11 @@ author forgot to connect them) and connects them to the matching English
 Wikipedia article through Wikidata. It does automatically what the
 "Link with page" window does by hand.
 
+It runs every day on Toolforge as
+[MsechuBot](https://www.wikidata.org/wiki/User:MsechuBot). For how it runs and
+how to manage it (daily job, weekly checks, commands, updating the code), see
+the runbook: **[Msechubot uendeshaji.MD](Msechubot%20uendeshaji.MD)**.
+
 ## How it works
 
 1. Collects Swahili articles with no language links from two places:
