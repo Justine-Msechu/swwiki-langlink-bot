@@ -50,6 +50,8 @@ toolforge jobs run langlinkbot --image python3.11 --schedule "17 2 * * *" \
 
 ## Updating the code
 
+### Option A: copy files with scp (how it works now)
+
 1. Upload from your Mac, as one line:
    ```
    scp langlink_bot.py youngmd@login.toolforge.org:/data/project/msechubot/langlinkbot/
@@ -58,6 +60,57 @@ toolforge jobs run langlinkbot --image python3.11 --schedule "17 2 * * *" \
    `take langlink_bot.py`.
 3. If `take` fails because of permissions: as `youngmd`, run `chmod 660` on the
    file, then `become` and `take` again.
+
+Copy every file that changed. To check that Toolforge has the same version as
+your Mac, compare `md5sum ~/langlinkbot/langlink_bot.py` (Toolforge) with
+`md5 langlink_bot.py` (Mac).
+
+### Option B: update with `git pull` (recommended)
+
+Make `~/langlinkbot` a git copy of
+https://github.com/Justine-Msechu/swwiki-langlink-bot, and one command then
+updates every file.
+
+**Switch over once.** This keeps the password, login cookie, skip list and
+reports. The folder name stays the same, so the job command doesn't change.
+
+```
+ssh youngmd@login.toolforge.org
+become msechubot
+toolforge jobs delete langlinkbot                 # pause the bot
+
+git clone https://github.com/Justine-Msechu/swwiki-langlink-bot.git langlinkbot-new
+cd ~/langlinkbot
+cp -p user-password.py *.lwp zilizorukwa.tsv ripoti_*.csv ~/langlinkbot-new/
+diff user-config.py ~/langlinkbot-new/user-config.py   # copy yours over if it differs
+cd ~
+mv langlinkbot langlinkbot-old
+mv langlinkbot-new langlinkbot
+chmod 600 langlinkbot/user-password.py
+
+toolforge jobs run bootstrap-venv --image python3.11 --wait \
+    --command "./langlinkbot/toolforge/bootstrap_venv.sh"
+cat ~/bootstrap-venv.out              # last line: pywikibot 11.10.0
+
+toolforge jobs load ~/langlinkbot/toolforge/jobs.yaml  # start the bot again
+toolforge jobs list
+```
+
+When a run has finished without problems, delete the old folder:
+`rm -rf ~/langlinkbot-old`.
+
+**After that, every update is:** push the change to GitHub from your Mac, then:
+
+```
+ssh youngmd@login.toolforge.org
+become msechubot
+cd ~/langlinkbot && git pull
+```
+
+- If `toolforge/jobs.yaml` changed: `toolforge jobs load ~/langlinkbot/toolforge/jobs.yaml`
+- If `requirements.txt` changed: run the `bootstrap-venv` job above again
+
+More detail: [TOOLFORGE.md](TOOLFORGE.md).
 
 ## Notes
 
