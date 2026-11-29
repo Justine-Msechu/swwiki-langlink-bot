@@ -1,0 +1,20 @@
+# Secrets: NEVER upload these
+user-password.py
+*.lwp
+
+# Pywikibot working files
+apicache/
+apicache-*/
+throttle.ctrl
+logs/
+
+# Output of runs
+ripoti_*.csv
+kiungo_*.html
+zilizorukwa.tsv
+
+# Python
+pyvenv/
+__pycache__/
+*.pyc
+.DS_Store

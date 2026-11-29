@@ -1,0 +1,2 @@
+# Python packages for the bot. Same version that was tested locally.
+pywikibot==11.10.0
