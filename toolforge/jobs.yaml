@@ -1,12 +1,10 @@
-# Toolforge job for the swwiki language-link bot.
-# Load (or reload after changes) with:
-#   toolforge jobs load langlink/toolforge/jobs.yaml
-#
-# It starts as a DRY RUN (no edits). Add --apply to the command ONLY after
-# Wikidata has approved the bot (Wikidata:Requests for permissions/Bot).
-- name: langlink-bot
-  command: ./langlink/toolforge/run_bot.sh --limit 200
+# The Toolforge job that runs MsechuBot (tool: msechubot).
+# This is the same job as the one made with "toolforge jobs run langlinkbot ...".
+# To (re)load it from this file:
+#   toolforge jobs load ~/langlinkbot/toolforge/jobs.yaml
+- name: langlinkbot
+  command: cd ~/langlinkbot && venv/bin/python3 langlink_bot.py --limit 100 --apply
   image: python3.11
-  schedule: "17 4 * * *"     # every day at 04:17 UTC (07:17 East Africa)
-  emails: onfailure          # e-mail the maintainers if the run fails
-  filelog: true              # write logs to ~/langlink-bot.out / .err
+  schedule: "17 2 * * *"     # every day at 02:17 UTC (05:17 Tanzania time)
+  filelog: true              # logs in ~/langlinkbot.out and ~/langlinkbot.err
+  # emails: onfailure        # optional: e-mail the maintainers if a run fails

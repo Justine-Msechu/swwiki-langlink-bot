@@ -1,170 +1,154 @@
-# Moving the bot to Toolforge
+# MsechuBot on Toolforge
 
-[Toolforge](https://toolforge.org) is Wikimedia's free hosting for bots and
-tools. Once the bot is there, it runs every day even when your computer is off.
+MsechuBot is approved on Wikidata
+([request](https://www.wikidata.org/wiki/Wikidata:Requests_for_permissions/Bot/MsechuBot))
+and runs every day on [Toolforge](https://toolforge.org), Wikimedia's free
+hosting for bots.
 
-The bot starts on Toolforge as a **dry run** (no edits). Switch on `--apply`
-only after Wikidata has approved the bot (see the README, "Making it run
-automatically").
+| | |
+|---|---|
+| Tool | `msechubot` |
+| Bot folder | `/data/project/msechubot/langlinkbot/` (`~/langlinkbot` once you are the tool) |
+| Python environment | `~/langlinkbot/venv/` |
+| Job | `langlinkbot`, every day at 02:17 UTC (05:17 Tanzania time) |
+| Logs | `~/langlinkbot.out` (results) and `~/langlinkbot.err` (messages) |
+| Reports and skip list | `~/langlinkbot/ripoti_….csv`, `~/langlinkbot/zilizorukwa.tsv` |
 
-In the commands below, replace:
+The job runs:
 
-- `SHELLNAME`: your Toolforge shell username (you choose it in step 1)
-- `msechubot`: the tool name, if you choose another one in step 2
+```
+cd ~/langlinkbot && venv/bin/python3 langlink_bot.py --limit 100 --apply
+```
+
+It waits for Wikidata's lag (maxlag 5), so a run can take hours. That is
+normal.
+
+In the commands below, `SHELLNAME` is your Toolforge shell username.
 
 ## What is in the `toolforge/` folder
 
 | File | What it does |
 |---|---|
-| `bootstrap_venv.sh` | Installs pywikibot into `pyvenv/` on Toolforge |
-| `run_bot.sh` | Runs `langlink_bot.py` in the right folder and deletes reports older than 60 days |
-| `jobs.yaml` | The daily schedule: 04:17 UTC, `--limit 200`, dry run |
+| `jobs.yaml` | The `langlinkbot` job above, written as a file |
+| `bootstrap_venv.sh` | Builds `venv/` with pywikibot from `requirements.txt` |
 
-`requirements.txt` pins pywikibot 11.10.0, the version that was tested.
-`.gitignore` keeps the password, the login cookie, caches and reports out of git.
-
-## 1. Get a Toolforge account (once)
-
-1. Create a Wikimedia developer account at https://idm.wikimedia.org
-   (it is separate from your Wikipedia login). Choose a **shell username**.
-   That is your `SHELLNAME`.
-2. Add an SSH key at https://toolsadmin.wikimedia.org (Settings → SSH keys).
-   If you don't have one yet, make it on your Mac with:
-   ```
-   ssh-keygen -t ed25519
-   cat ~/.ssh/id_ed25519.pub     # paste this into toolsadmin
-   ```
-3. On toolsadmin, request membership of the **Toolforge** project. Approval
-   usually takes a day or two.
-
-## 2. Create the tool
-
-On https://toolsadmin.wikimedia.org choose **Create new tool**. Name it, for
-example, `msechubot`. Its folder will be `/data/project/msechubot`.
-
-## 3. Put the code in a git repository
-
-**Done.** The code is at https://github.com/Justine-Msechu/swwiki-langlink-bot
-(MIT license). Toolforge gets the code from git, so updating is a single
-`git pull`. Use this link in the bot approval request too.
-
-For reference, this is how it was set up:
-
-1. Create an empty **public** repository on https://gitlab.wikimedia.org or
-   GitHub.
-2. Upload the project. `.gitignore` already keeps `user-password.py`, `*.lwp`,
-   `apicache/` and the reports out.
-   ```
-   cd ~/Desktop/swwiki-langlink-bot
-   git init
-   git add .
-   git status            # check: user-password.py must NOT be listed
-   git commit -m "swwiki language-link bot"
-   git remote add origin https://github.com/Justine-Msechu/swwiki-langlink-bot.git
-   git push -u origin main
-   ```
-
-## 4. Copy the code to Toolforge
+## Everyday commands
 
 ```
 ssh SHELLNAME@login.toolforge.org
-become msechubot              # you are now the tool, in /data/project/msechubot
-git clone https://github.com/Justine-Msechu/swwiki-langlink-bot.git langlink
+become msechubot
+toolforge jobs list                 # see the jobs
+tail -n 50 ~/langlinkbot.err        # the bot's messages
+cat ~/langlinkbot.out               # results (IMEUNGANISHWA, MGONGANO ...)
+toolforge jobs delete langlinkbot   # STOP the bot
+toolforge jobs load ~/langlinkbot/toolforge/jobs.yaml   # START it again
 ```
 
-## 5. Add the password (on Toolforge only)
-
-Make a **new** bot password for Toolforge, so that you can revoke it on its
-own if you ever need to:
-
-1. Go to https://www.wikidata.org/wiki/Special:BotPasswords while logged in as
-   **MsechuBot**, and create one named `toolforge` with the same grants as
-   before ("Edit existing pages" and "High-volume editing").
-2. Still logged in as the tool, create the file and lock it so only the tool
-   can read it:
-   ```
-   cd ~/langlink
-   cat > user-password.py
-   ('MsechuBot', BotPassword('toolforge', 'THE_PASSWORD_YOU_WERE_GIVEN'))
-   ```
-   Press Enter, then **Ctrl+D** to save. Then:
-   ```
-   chmod 600 user-password.py
-   ```
-
-## 6. Install pywikibot
+To copy the reports to your Mac:
 
 ```
-toolforge jobs images         # check that python3.11 is in the list
+scp 'SHELLNAME@login.toolforge.org:/data/project/msechubot/langlinkbot/ripoti_*.csv' .
+```
+
+## Updating the code
+
+### Option A: copy files with scp (how it works now)
+
+1. From the project folder on your Mac, as one line:
+   ```
+   scp langlink_bot.py SHELLNAME@login.toolforge.org:/data/project/msechubot/langlinkbot/
+   ```
+2. On Toolforge: `become msechubot`, then `cd langlinkbot`, then
+   `take langlink_bot.py`.
+3. If `take` fails because of permissions: as yourself (not the tool), run
+   `chmod 660` on the file, then `become` and `take` again.
+
+You must copy each changed file. It is easy to forget one, so after an update
+check that Toolforge has the same version as GitHub:
+
+```
+md5sum ~/langlinkbot/langlink_bot.py       # on Toolforge
+md5 langlink_bot.py                        # on your Mac
+```
+
+### Option B: update with `git pull` (recommended)
+
+The code is on GitHub at https://github.com/Justine-Msechu/swwiki-langlink-bot.
+If the bot folder is a git copy of it, one command updates every file, and
+`git status` shows if anything differs.
+
+**Switch over once.** This keeps the password, login cookie, skip list and
+reports. The job doesn't need to change, because the folder name stays the
+same.
+
+```
+become msechubot
+toolforge jobs delete langlinkbot                 # pause the bot
+
+git clone https://github.com/Justine-Msechu/swwiki-langlink-bot.git langlinkbot-new
+cd ~/langlinkbot
+cp -p user-password.py *.lwp zilizorukwa.tsv ripoti_*.csv ~/langlinkbot-new/
+diff user-config.py ~/langlinkbot-new/user-config.py   # copy yours over if it differs
+cd ~
+mv langlinkbot langlinkbot-old
+mv langlinkbot-new langlinkbot
+chmod 600 langlinkbot/user-password.py
+
 toolforge jobs run bootstrap-venv --image python3.11 --wait \
-    --command "./langlink/toolforge/bootstrap_venv.sh"
-cat ~/bootstrap-venv.out      # the last line should be: pywikibot 11.10.0
+    --command "./langlinkbot/toolforge/bootstrap_venv.sh"
+cat ~/bootstrap-venv.out              # last line: pywikibot 11.10.0
+
+toolforge jobs load ~/langlinkbot/toolforge/jobs.yaml  # start the bot again
+toolforge jobs list
 ```
 
-If the log file is not there, use `toolforge jobs logs bootstrap-venv` instead.
+When a run has finished without problems, delete the old folder:
+`rm -rf ~/langlinkbot-old`.
 
-## 7. Test one page
-
-```
-toolforge jobs run langlink-test --image python3.11 --wait \
-    --command "./langlink/toolforge/run_bot.sh --page 'Adrienne Koch'"
-cat ~/langlink-test.out
-```
-
-You should see `Adrienne Koch -> Adrienne Koch [2] ingeunganishwa (majaribio)`.
-
-## 8. Start the daily schedule
-
-```
-toolforge jobs load langlink/toolforge/jobs.yaml
-toolforge jobs list           # langlink-bot should be listed as scheduled
-```
-
-Each morning:
-
-- the log is in `~/langlink-bot.out` (errors in `~/langlink-bot.err`)
-- the report is in `~/langlink/ripoti_….csv`
-- the skip list is in `~/langlink/zilizorukwa.tsv`
-
-To copy the latest report to your Mac:
-```
-scp SHELLNAME@login.toolforge.org:/data/project/msechubot/langlink/ripoti_*.csv .
-```
-
-The skip list starts empty on Toolforge, so the first run checks every
-article again. It fills up by itself after that.
-
-## 9. After the bot is approved: switch on editing
-
-In `toolforge/jobs.yaml`, change the command to:
-```
-  command: ./langlink/toolforge/run_bot.sh --limit 200 --apply
-```
-Push the change to git, then on Toolforge:
-```
-become msechubot
-cd ~/langlink && git pull
-toolforge jobs load toolforge/jobs.yaml
-```
-
-## Updating the code later
+**After that, every update is:**
 
 ```
 become msechubot
-cd ~/langlink && git pull
+cd ~/langlinkbot && git pull
 ```
 
-- If `jobs.yaml` changed: `toolforge jobs load toolforge/jobs.yaml`
-- If `requirements.txt` changed: run step 6 again
+- If `toolforge/jobs.yaml` changed: `toolforge jobs load ~/langlinkbot/toolforge/jobs.yaml`
+- If `requirements.txt` changed: run the `bootstrap-venv` job above again
+
+`.gitignore` keeps `user-password.py`, the cookie, the reports and `venv/` out
+of git, so `git pull` never touches them.
+
+## Setting it up from scratch
+
+Only needed on a new tool, or if the folder is lost.
+
+1. Get a Toolforge account (https://idm.wikimedia.org, then request Toolforge
+   membership and add an SSH key at https://toolsadmin.wikimedia.org), and
+   create the tool `msechubot` on toolsadmin.
+2. Get the code:
+   ```
+   ssh SHELLNAME@login.toolforge.org
+   become msechubot
+   git clone https://github.com/Justine-Msechu/swwiki-langlink-bot.git langlinkbot
+   ```
+3. Make a bot password at https://www.wikidata.org/wiki/Special:BotPasswords
+   (logged in as MsechuBot; grants "Edit existing pages" and "High-volume
+   editing"), then save it on Toolforge only:
+   ```
+   cd ~/langlinkbot
+   cat > user-password.py
+   ('MsechuBot', BotPassword('MsechuBot', 'THE_PASSWORD_YOU_WERE_GIVEN'))
+   ```
+   Press Enter, then **Ctrl+D**. Then run `chmod 600 user-password.py`.
+4. Build `venv/` and start the job, as at the end of Option B above.
 
 ## If something goes wrong
 
 - **`toolforge jobs load` rejects a line in `jobs.yaml`:** Toolforge sometimes
   renames options. Check `toolforge jobs run --help` and adjust the file.
-  `filelog` and `emails` are the most likely ones.
-- **`python3.11` is not in `toolforge jobs images`:** use the newest
-  `python3.x` image in both `jobs.yaml` and step 6, then run step 6 again.
+- **`python3.11` is no longer offered** (`toolforge jobs images`): use the
+  newest `python3.x` image in `jobs.yaml` and in the `bootstrap-venv` command,
+  then rebuild `venv/`.
 - **Login errors:** check that `user-password.py` has mode 600
-  (`ls -l ~/langlink/user-password.py` should show `-rw-------`) and that the
-  bot password name is `toolforge`.
-- **Stop the bot at once:** `toolforge jobs delete langlink-bot`.
+  (`ls -l ~/langlinkbot/user-password.py` should show `-rw-------`).
+- **Stop the bot at once:** `toolforge jobs delete langlinkbot`.
