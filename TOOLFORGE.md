@@ -17,8 +17,18 @@ hosting for bots.
 The job runs:
 
 ```
-cd ~/langlinkbot && venv/bin/python3 langlink_bot.py --limit 100 --apply
+cd ~/langlinkbot && (git pull --ff-only || echo "git pull FAILED: running the old code") && venv/bin/python3 langlink_bot.py --limit 100 --apply
 ```
+
+It first fetches the newest code from GitHub (`git pull --ff-only`), so
+anything pushed to GitHub is used in the next morning's run. `--ff-only` refuses
+anything unusual, such as a conflict, instead of mixing files. If the pull
+fails, the log says `git pull FAILED: running the old code` and the bot runs
+with the code it already has. This needs the folder to be a git copy (Option B
+below); until then the pull just fails and the old code runs.
+
+**Because pushes go live automatically, test every change on your Mac before
+pushing** (`python3 langlink_bot.py --page "…"` or a `--limit 20` dry run).
 
 It waits for Wikidata's lag (maxlag 5), so a run can take hours. That is
 normal.
@@ -71,7 +81,7 @@ md5sum ~/langlinkbot/langlink_bot.py       # on Toolforge
 md5 langlink_bot.py                        # on your Mac
 ```
 
-### Option B: update with `git pull` (recommended)
+### Option B: update from GitHub (recommended)
 
 The code is on GitHub at https://github.com/Justine-Msechu/swwiki-langlink-bot.
 If the bot folder is a git copy of it, one command updates every file, and
@@ -94,6 +104,9 @@ mv langlinkbot langlinkbot-old
 mv langlinkbot-new langlinkbot
 chmod 600 langlinkbot/user-password.py
 
+toolforge jobs run gitcheck --image python3.11 --wait --command "git --version"
+cat ~/gitcheck.out                    # must show a git version (see below)
+
 toolforge jobs run bootstrap-venv --image python3.11 --wait \
     --command "./langlinkbot/toolforge/bootstrap_venv.sh"
 cat ~/bootstrap-venv.out              # last line: pywikibot 11.10.0
@@ -105,12 +118,21 @@ toolforge jobs list
 When a run has finished without problems, delete the old folder:
 `rm -rf ~/langlinkbot-old`.
 
-**After that, every update is:**
+**If `gitcheck` shows `git: command not found`:** the job's image has no git,
+so the automatic pull would always fail. Then remove the
+`(git pull --ff-only || ...) &&` part from the command in
+`toolforge/jobs.yaml`, and update by hand with `git pull` as below.
+
+**After that, updates are automatic:** push to GitHub, and the next daily run
+fetches the new code before it starts. To use it sooner, or to see what
+changed:
 
 ```
 become msechubot
 cd ~/langlinkbot && git pull
 ```
+
+These are **not** automatic:
 
 - If `toolforge/jobs.yaml` changed: `toolforge jobs load ~/langlinkbot/toolforge/jobs.yaml`
 - If `requirements.txt` changed: run the `bootstrap-venv` job above again

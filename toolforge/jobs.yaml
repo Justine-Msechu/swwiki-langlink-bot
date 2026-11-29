@@ -1,9 +1,11 @@
 # The Toolforge job that runs MsechuBot (tool: msechubot).
 # This is the same job as the one made with "toolforge jobs run langlinkbot ...".
+# Before each run it fetches the newest code from GitHub (git pull --ff-only).
+# If that fails, it says so in the log and runs the code it already has.
 # To (re)load it from this file:
 #   toolforge jobs load ~/langlinkbot/toolforge/jobs.yaml
 - name: langlinkbot
-  command: cd ~/langlinkbot && venv/bin/python3 langlink_bot.py --limit 100 --apply
+  command: 'cd ~/langlinkbot && (git pull --ff-only || echo "git pull FAILED: running the old code") && venv/bin/python3 langlink_bot.py --limit 100 --apply'
   image: python3.11
   schedule: "17 2 * * *"     # every day at 02:17 UTC (05:17 Tanzania time)
   filelog: true              # logs in ~/langlinkbot.out and ~/langlinkbot.err
