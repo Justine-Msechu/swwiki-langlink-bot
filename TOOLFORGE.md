@@ -11,7 +11,6 @@ In the commands below, replace:
 
 - `SHELLNAME`: your Toolforge shell username (you choose it in step 1)
 - `msechubot`: the tool name, if you choose another one in step 2
-- `REPO_URL`: the address of your git repository (step 3)
 
 ## What is in the `toolforge/` folder
 
@@ -45,8 +44,11 @@ example, `msechubot`. Its folder will be `/data/project/msechubot`.
 
 ## 3. Put the code in a git repository
 
-Toolforge gets the code from git, so updating is a single `git pull`. The bot
-approval request also asks for a link to the source code.
+**Done.** The code is at https://github.com/Justine-Msechu/swwiki-langlink-bot
+(MIT license). Toolforge gets the code from git, so updating is a single
+`git pull`. Use this link in the bot approval request too.
+
+For reference, this is how it was set up:
 
 1. Create an empty **public** repository on https://gitlab.wikimedia.org or
    GitHub.
@@ -58,7 +60,7 @@ approval request also asks for a link to the source code.
    git add .
    git status            # check: user-password.py must NOT be listed
    git commit -m "swwiki language-link bot"
-   git remote add origin REPO_URL
+   git remote add origin https://github.com/Justine-Msechu/swwiki-langlink-bot.git
    git push -u origin main
    ```
 
@@ -67,7 +69,7 @@ approval request also asks for a link to the source code.
 ```
 ssh SHELLNAME@login.toolforge.org
 become msechubot              # you are now the tool, in /data/project/msechubot
-git clone REPO_URL langlink
+git clone https://github.com/Justine-Msechu/swwiki-langlink-bot.git langlink
 ```
 
 ## 5. Add the password (on Toolforge only)
